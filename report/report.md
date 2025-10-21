@@ -75,7 +75,7 @@
     `farshin@mailfa.com`
 
 20. Follow the stream from Q19. What is `ho3ein.sharifi's` password?
-    `MTM2OTEzNjk=`
+    `MTM2OTEzNjk=` -> need to decrypt / unhash
 
 
 ## Report
