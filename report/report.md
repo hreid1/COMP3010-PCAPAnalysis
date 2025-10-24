@@ -36,7 +36,8 @@
    
 9.  What are the two IP addresses of the Cobalt Strike servers? (Provide them in sequential order)
     - Inspect the Conversations menu option
-    `185.106.96.158`, Not sure -> `185.125.204.174` or `208.91.128.6`
+    `185.106.96.158`, `185.125.204.174` 
+    - Initially thought the ip addr of `maldivehost.net` was the second ip cobalt strike server however it makes more sense for it to be extraction
 
 10. What is the value of the Host header for the first Cobalt Strike IP address?
     - Apply a filter to isolate DNS queries
@@ -48,7 +49,7 @@
   
 12. What is the domain name associated with the second Cobalt Strike IP address
     - Apply a filter to capture HTTP POST requests
-    `securitybusinpuff.com` OR `maldivehost.net`
+    `securitybusinpuff.com` 
   
 13. What is the domain name used for the post-infection traffic?
     `maldivehost.net`
@@ -65,7 +66,7 @@
 ### Part 3: Final Exfiltration/Check-in
 
 17. What was the date and time (in yyyy-mm-dd hh:mm:ss UTC format) when the DNS query occured for the domain used by the malware to check the victims external IP address?
-    `2021-09-24 17:02:17`
+    `2021-09-24 17:00:04`
 
 18. What was the domain name in the DNS query from the previous question?
     `api.ipify.org`
@@ -76,6 +77,7 @@
 
 20. Follow the stream from Q19. What is `ho3ein.sharifi's` password?
     `MTM2OTEzNjk=` -> need to decrypt / unhash
+    `13691369`
 
 
 ## Report
