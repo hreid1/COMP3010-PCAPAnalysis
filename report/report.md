@@ -92,27 +92,27 @@
   
 - Explain how you perform the intrusion analysis to identify the infected system information
   - IP address, MAC address, hostname, user account name of the infected machine, indicator of the infection, how the system got infected
-  
-  - At `2021-09-24 16:44:38`, device with IP address `10.9.23.102` performed a `HTTP GET` request over Port 80 to IP: `85.187.128.24` with domain name of `attirenepal.com` where the user of the device received a zip file using a `Litespeed` server by the name of `documents.zip` of length `580 bytes` containing a file named `chart-1530076591.xls`. -> WHY WAS THIS MARKED AS INFECTIOUS
-  - After initial download on `HTTPS` traffic, there was a 3 "client hello's" at `16:45:11` at `finejewels.com.au`, `16:45:21` at `thietbiagt.com`,`16:45:25` at `new.americold.com` -> WHY IS THIS FLAGGED AS SUSPICIOUS + mention CA `godaddy.com`
-  - C2 Command and Control
-    - Cobalt Strike Servers -> WHY THEY WERE FLAGGED -> Conversations menu showcased packets being sent to server
-  - Post infection traffic
-    - A lot of `HTTP POST` requests to `maldivehost.net` -> DETAIL ABOUT PACKETS WERE SENT (e.g. time frame, length, content? -> SMTP possibly)
-  - DNS query of `api.ipfy.org` to get users external IP address at `2021-09-24 17:00:04` 
-
-    - WHAT HAPPENS FROM POINT OF INFECTION TO POINT OF EXTRACTION
-    - WHAT IS THE POINT OF EXTRACTION?
 
     - Timeline
       - Initial infection
         - `2021-09-24 16:44:38` `documents.zip` downloaded to `10.9.23.102`
         - `16:45:11` -> `finejewels.com.au`
         - `16:45:21` -> `thietbiagt.com`
-        - `16:45:25` -> `new.americold.com`
+        - `16:45:25` -> `new.americold.com` -> SIGNIFICANCE OF THESE THREE DOMAINS THAT WERE INVOLVED WITH DOWNLOADING THE MALICIOUS FILE
+  
       - Command and Control
+        - `16:46:16` -> `HTTP POST` to `maldivehost.net`
+        - `16:55:08` -> `HTTP GET` from `ocsp.verisign.com` (First Cobalt Strike Server)
+        - `16:55:10` -> query response from `survmeter.live` at `185.106.96.158`
+        - 
+
+
+
+
         - Cobalt Strike Servers -> HOW DOES THIS LINK TO INFECTION?
         - WHY SO MANY `GET` REQUESTS TO `ocsp.verisign.com` -> SIGNIFICANCE?
+        - WHY `maldivehost.net` then `ocsp.verisign.com`
+
   
       - Exfiltration
         - `17:00:04` DNS query of `api.ipfy.org` to get users external IP address
@@ -142,3 +142,14 @@
 ### Section 4 - Conclusion and References
 - Conclude with prevention techniques on how you can prevent such future incidents
 - Discuss any relevant open issues/challenges
+
+## Notes
+
+- At `2021-09-24 16:44:38`, device with IP address `10.9.23.102` performed a `HTTP GET` request over Port 80 to IP: `85.187.128.24` with domain name of `attirenepal.com` where the user of the device received a zip file using a `Litespeed` server by the name of `documents.zip` of length `580 bytes` containing a file named `chart-1530076591.xls`. -> WHY WAS THIS MARKED AS INFECTIOUS
+  - After initial download on `HTTPS` traffic, there was a 3 "client hello's" at `16:45:11` at `finejewels.com.au`, `16:45:21` at `thietbiagt.com`,`16:45:25` at `new.americold.com` -> WHY IS THIS FLAGGED AS SUSPICIOUS + mention CA `godaddy.com`
+  - C2 Command and Control
+    - Cobalt Strike Servers -> WHY THEY WERE FLAGGED -> Conversations menu showcased packets being sent to server
+  - Post infection traffic
+    - A lot of `HTTP POST` requests to `maldivehost.net` -> DETAIL ABOUT PACKETS WERE SENT (e.g. time frame, length, content? -> SMTP possibly)
+  - DNS query of `api.ipfy.org` to get users external IP address at `2021-09-24 17:00:04` 
+  - Cobalt Strike Servers -> HOW DOES THIS LINK TO INFECTION?
