@@ -96,41 +96,28 @@
     - Timeline
       - Initial infection
         - `2021-09-24 16:44:38` `documents.zip` downloaded to `10.9.23.102`
-        - `16:45:11` -> `finejewels.com.au`
-        - `16:45:21` -> `thietbiagt.com`
-        - `16:45:25` -> `new.americold.com` -> SIGNIFICANCE OF THESE THREE DOMAINS THAT WERE INVOLVED WITH DOWNLOADING THE MALICIOUS FILE
+        - 3 Additional domains that helped in the download of the malicious file
+          - `16:45:11` -> `finejewels.com.au`
+          - `16:45:21` -> `thietbiagt.com`
+          - `16:45:25` -> `new.americold.com` 
   
       - Command and Control
+        - IP Addresses of Cobalt Strike Servers (`185.106.96.158`, `185.125.204.174`)
         - `16:46:16` -> `HTTP POST` to `maldivehost.net`
-        - `16:55:08` -> `HTTP GET` from `ocsp.verisign.com` (First Cobalt Strike Server)
-        - `16:55:10` -> query response from `survmeter.live` at `185.106.96.158`
-        - 
+            - `16:53:23` -> `HTTP POST` with `maldivehost.net` ends
+            - `16:53:24` -> `HTTP GET` to `r3.i.lencr.org` -> `Internet Research Group`
+            - `16:53:26` -> `HTTP GET` to `x1.i.lencr.org`
 
+        - `16:53:28` -> query response to `securitybusinpuff.com` at `185.125.204.174` 
+        - `16:55:10` -> query response from `survmeter.live` at `185.106.96.158` 
 
+        - `16:57:10` -> `HTTP POST` to `ocsp.verisign.com`
+        - `16:57:15` -> `HTTP POST` to `ocsp.verisign.com`
 
-
-        - Cobalt Strike Servers -> HOW DOES THIS LINK TO INFECTION?
-        - WHY SO MANY `GET` REQUESTS TO `ocsp.verisign.com` -> SIGNIFICANCE?
-        - WHY `maldivehost.net` then `ocsp.verisign.com`
-
-  
       - Exfiltration
         - `17:00:04` DNS query of `api.ipfy.org` to get users external IP address
-
-      - Post infection traffic -> `maldivehost.net`
-        - 
-
-      - `16:46:16` `HTTP POST` to `maldivehost.net`
-      - `16:53:24` `HTTP GET` to `r3.i.lencr.org` at `104.83.124.33` -> Possibly connected to Cobalt Strike Server
-      - `16:53:26` `HTTP GET` to `x1.i.lencr.org` at `104.83.124.33` 
-      - `16:55:08` `HTTP GET` to `ocsp.verisign.com` at `185.106.96.158`
-        - Followed by lots of `TCP ACK` stuff between `oscp.verisign` and `10.9.23.102` 
-        - `185.106.96.158:80` -> `10.9.23.102:63447`
-        - `16:55:11` `HTTP GET` to `ocsp.verisign.com` 
-        - `16:55:28` `HTTP POST` to `maldivehost.net`
-        - `16:55:52` `HTTP GET` to `ocsp.verisign.com`
-        - `16:55:53` `HTTP POST` to `maldivehost.net` 
-        - `16:57:10` `HTTP POST` to `ocsp.verisign.com`  
+        - First email observed in smtp -> `farshin@mailfa.com` at `17:02:46`
+        - Second email observed in smtp -> `ho3ein.sharifi's` at `17:02:49`
   
 - Provide screenshots of the analysis using appropriate tool(s), inputs, and outputs to evidence the application of knowledge
 
@@ -145,11 +132,33 @@
 
 ## Notes
 
-- At `2021-09-24 16:44:38`, device with IP address `10.9.23.102` performed a `HTTP GET` request over Port 80 to IP: `85.187.128.24` with domain name of `attirenepal.com` where the user of the device received a zip file using a `Litespeed` server by the name of `documents.zip` of length `580 bytes` containing a file named `chart-1530076591.xls`. -> WHY WAS THIS MARKED AS INFECTIOUS
-  - After initial download on `HTTPS` traffic, there was a 3 "client hello's" at `16:45:11` at `finejewels.com.au`, `16:45:21` at `thietbiagt.com`,`16:45:25` at `new.americold.com` -> WHY IS THIS FLAGGED AS SUSPICIOUS + mention CA `godaddy.com`
+- At `2021-09-24 16:44:38`, device with IP address `10.9.23.102` performed a `HTTP GET` request over Port 80 to IP: `85.187.128.24` with domain name of `attirenepal.com` sent the user of the device a zip file using the `Litespeed` server by the name of `documents.zip` of length `580 bytes`. Which inside contained a file named `chart-1530076591.xls`. -> WHY WAS THIS MARKED AS INFECTIOUS
+- After the initial download
+
+
+
+
+
+- After initial download on `HTTPS` traffic, there was a 3 "client hello's" at `16:45:11` at `finejewels.com.au`, `16:45:21` at `thietbiagt.com`,`16:45:25` at `new.americold.com` -> WHY IS THIS FLAGGED AS SUSPICIOUS + mention CA `godaddy.com`
   - C2 Command and Control
     - Cobalt Strike Servers -> WHY THEY WERE FLAGGED -> Conversations menu showcased packets being sent to server
   - Post infection traffic
     - A lot of `HTTP POST` requests to `maldivehost.net` -> DETAIL ABOUT PACKETS WERE SENT (e.g. time frame, length, content? -> SMTP possibly)
   - DNS query of `api.ipfy.org` to get users external IP address at `2021-09-24 17:00:04` 
   - Cobalt Strike Servers -> HOW DOES THIS LINK TO INFECTION?
+  - Cobalt Strike Servers -> HOW DOES THIS LINK TO INFECTION?
+        - WHY SO MANY `GET` REQUESTS TO `ocsp.verisign.com` -> SIGNIFICANCE?
+        - WHY `maldivehost.net` then `ocsp.verisign.com`
+        
+- `16:46:16` `HTTP POST` to `maldivehost.net`
+- `16:53:24` `HTTP GET` to `r3.i.lencr.org` at `104.83.124.33` -> Possibly connected to Cobalt Strike Server
+- `16:53:26` `HTTP GET` to `x1.i.lencr.org` at `104.83.124.33` 
+- `16:55:08` `HTTP GET` to `ocsp.verisign.com` at `185.106.96.158`
+  - Followed by lots of `TCP ACK` stuff between `oscp.verisign` and `10.9.23.102` 
+  - `185.106.96.158:80` -> `10.9.23.102:63447`
+  - `16:55:11` `HTTP GET` to `ocsp.verisign.com` 
+  - `16:55:28` `HTTP POST` to `maldivehost.net`
+  - `16:55:52` `HTTP GET` to `ocsp.verisign.com`
+  - `16:55:53` `HTTP POST` to `maldivehost.net` 
+  - `16:57:10` `HTTP POST` to `ocsp.verisign.com`  
+
