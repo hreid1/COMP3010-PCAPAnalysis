@@ -79,19 +79,27 @@
     `MTM2OTEzNjk=` -> need to decrypt / unhash
     `13691369`
 
-## Report
+## Report (1000 Words)
 - 1000-word limit incident writeup, inclusive of evidence
 - Submitted as a single pdf
 
 ### Section 1 - Introduction
 - What you are covering and why, how the report is structured
 
+- Today I am covering a Cobalt strike attack
+- Report includes a methodology going over the setup of my wireshark configuration and how i used wireshark to spot suspicious stuff? Report also includes a results section detailing what happened as well as a Conclusion at the end detailing open issues and challenges that can happen from this type of attack as well as techniques to prevent this attack from happening again.
+
 ### Section 2 - Methodology
 - What are the tools to be used for the intrusion analysis?
     - Wireshark
+    - Wireshark Filters -> `basic`, `basic+` and `basic+dns`, columns (e.g. ) -> why choose those columns
   
 - Explain how you perform the intrusion analysis to identify the infected system information
   - IP address, MAC address, hostname, user account name of the infected machine, indicator of the infection, how the system got infected
+
+- By looking at the `HTTP` traffic i noticed the home device `10.9.23.102` performing a GET request over HTTP/port 80
+  - WHY LOOK AT HTTP TRAFFIC?
+  
 - Provide screenshots of the analysis using appropriate tool(s), inputs, and outputs to evidence the application of knowledge
 
 ### Section 3 - Results
@@ -101,18 +109,22 @@
 
 - At `2021-09-24 16:44:38`, device with IP address `10.9.23.102` performed a `HTTP GET` request over Port 80 to IP: `85.187.128.24` with domain name of `attirenepal.com` sent the user of the device a zip file using the `Litespeed` server by the name of `documents.zip` of length `580 bytes`. Which inside contained a file named `chart-1530076591.xls`. -> WHY WAS THIS MARKED AS INFECTIOUS -> after a download of a file a series of suspicious `POST's`are made to a dns over `HTTP Port 80`.
   
-- During the download of the malicious file, 3 other domains were used to mask the true location of the file: `finejewels.com.au`, `thietbiagt.com` and `new.americold.com` between the times of `16:45:11` and `16:45:25`
+- During the download of the malicious file, 3 other domains were used to to download the suspicious `documents.zip`: `finejewels.com.au`, `thietbiagt.com` and `new.americold.com` between the times of `16:45:11` and `16:45:25`
   - Deploying cobalt strike beacon components
+  - All issued by GoDaddy CA
+  - Over `HTTPS`
   
 - After initial download, a series of `HTTP POST` requests are made to `maldivehost.net` from the infected device, which I assume are messages to the post infection traffic telling the user has downloaded the infected file.
+  - Over `HTTP`
   
-- At `16:53:28` `10.9.23.5` sends a DNS query to `10.9.23.102` asking for the IP of `securitybusinpuff.com` (Secondary Cobalt Strike Server) where it returns `185.125.204.174`. 
-- Similarly, at `16:55:10` `10.9.23.5` another DNS query also to `10.9.23.102` asking for the IP address of `survmeter.live` (Primary cobalt strike server) where it returns `185.106.96.158`. 
-
-- Following on from the DNS queries, at `16:57:10` a `HTTP POST` request is made to `ocsp.verisign.com` where it routes to `185.106.96.158` aka `survmeter.live` (Primary Cobalt strike server), and also at `16:57:15` to the same address
+- At `16:53:28`,`10.9.23.102` queries a DNS for `securitybusinpuff.com` where it returns `185.125.204.174`.
+- Similarly, `10.9.23.102` also queries a DNS for `survmeter.live` where it returns `185.106.96.158`
+  
+- Following on from the DNS queries, at `16:57:10` a `HTTP POST` requests are made to `ocsp.verisign.com` where they are then routed to `185.106.96.158` aka `survmeter.live` (Primary Cobalt strike server), and also at `16:57:15` to the same address
   - To disguise as normal traffic
 
 - At `17:00:04` the infected device `10.9.23.102` does a DNS query of `api.ipfy.org` to get the users external IP address
+  - Attacker can get information of the setup of the network -> reconnaissance
 
 - At `17:02:46` the first email was found in `SMTP` containing usernames and passwords from `farshin@mailfa.com` and `ho3ein.sharifi@mailfa.com` at `17:02:49`
     - Beacon attempts at extracting information
@@ -121,9 +133,18 @@
 - Conclude with prevention techniques on how you can prevent such future incidents
 - Discuss any relevant open issues/challenges
 
-- Business implications
+- Issues / challenges
+  - Data leakage -> GDPR 
+  - Business implications
+
+- Preventation techniques
+  - 
 
 ## Notes
+
+| Time | Event | Source | Destination | Why |
+| ---- | ----- | ------ | ----------- | --- |
+| 16:44: 38 | 
 
 - Timeline
     - Initial infection
@@ -151,24 +172,21 @@
     - First email observed in smtp -> `farshin@mailfa.com` at `17:02:46`
     - Second email observed in smtp -> `ho3ein.sharifi's` at `17:02:49`
 
-- After initial download on `HTTPS` traffic, there was a 3 "client hello's" at `16:45:11` at `finejewels.com.au`, `16:45:21` at `thietbiagt.com`,`16:45:25` at `new.americold.com` -> WHY IS THIS FLAGGED AS SUSPICIOUS + mention CA `godaddy.com`
-
-- Cobalt Strike Servers -> WHY THEY WERE FLAGGED -> Conversations menu showcased packets being sent to server
-    - WHY SO MANY `GET` REQUESTS TO `ocsp.verisign.com` -> SIGNIFICANCE?
-    - WHY `maldivehost.net` then `ocsp.verisign.com`
-
 - Post infection traffic
     - A lot of `HTTP POST` requests to `maldivehost.net` -> DETAIL ABOUT PACKETS WERE SENT (e.g. time frame, length, content? -> SMTP possibly)
     - DNS query of `api.ipfy.org` to get users external IP address at `2021-09-24 17:00:04` 
         
-- `16:46:16` `HTTP POST` to `maldivehost.net`
-- `16:53:24` `HTTP GET` to `r3.i.lencr.org` at `104.83.124.33` -> Possibly connected to Cobalt Strike Server
-- `16:53:26` `HTTP GET` to `x1.i.lencr.org` at `104.83.124.33` 
-- `16:55:08` `HTTP GET` to `ocsp.verisign.com` at `185.106.96.158`
-  - Followed by lots of `TCP ACK` stuff between `oscp.verisign` and `10.9.23.102` 
-  - `185.106.96.158:80` -> `10.9.23.102:63447`
-  - `16:55:11` `HTTP GET` to `ocsp.verisign.com` 
-  - `16:55:28` `HTTP POST` to `maldivehost.net`
-  - `16:55:52` `HTTP GET` to `ocsp.verisign.com`
-  - `16:55:53` `HTTP POST` to `maldivehost.net` 
-  - `16:57:10` `HTTP POST` to `ocsp.verisign.com`  
+- Questions
+    - !!HOW DID THEY DOWNLOAD THE FILE IN THE FIRST PLACE?!!
+      - User accessed `attirenepal.com` via HTTP
+    - What is the significance of `10.9.23.5` and DNS
+      - Gateway possibly
+    - What is the significance of `10.9.23.102` sending lots of `POST` requests to `maldivehost.net` at `16:46:16`
+      - Over `HTTP`
+    - Explain `r3.i.lencr.org` and `x1.i.lencr.org` and their impact on everything
+      - e.g. Role in the cobalt strike servers
+      - Over `HTTP`
+    - Why are the 3 additional domains that were used to aid the download of `documents.zip` flagged as suspicious?
+      - Over `HTTPS`
+    - Why is `ocsp.verisign.com` suspicious
+      - Over `HTTP`
