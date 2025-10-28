@@ -94,8 +94,6 @@
   - IP address, MAC address, hostname, user account name of the infected machine, indicator of the infection, how the system got infected
 - Provide screenshots of the analysis using appropriate tool(s), inputs, and outputs to evidence the application of knowledge
 
-
-
 ### Section 3 - Results
 - Present and explain the results
 - **Use the answers to the quiz questions to guide your writeup**
@@ -108,7 +106,8 @@
   
 - After initial download, a series of `HTTP POST` requests are made to `maldivehost.net` from the infected device, which I assume are messages to the post infection traffic telling the user has downloaded the infected file.
   
-- At `16:53:28` `10.9.23.5` sends a DNS query to `10.9.23.102` asking for the IP of `securitybusinpuff.com` (Secondary Cobalt Strike Server) where it returns `185.125.204.174`. Similarly, at `16:55:10` `10.9.23.5` another DNS query also to `10.9.23.102` asking for the IP address of `survmeter.live` (Primary cobalt strike server) where it returns `185.106.96.158`. THE REASON WHY THEY ARE COBALT STRIKE SERVERS
+- At `16:53:28` `10.9.23.5` sends a DNS query to `10.9.23.102` asking for the IP of `securitybusinpuff.com` (Secondary Cobalt Strike Server) where it returns `185.125.204.174`. 
+- Similarly, at `16:55:10` `10.9.23.5` another DNS query also to `10.9.23.102` asking for the IP address of `survmeter.live` (Primary cobalt strike server) where it returns `185.106.96.158`. 
 
 - Following on from the DNS queries, at `16:57:10` a `HTTP POST` request is made to `ocsp.verisign.com` where it routes to `185.106.96.158` aka `survmeter.live` (Primary Cobalt strike server), and also at `16:57:15` to the same address
   - To disguise as normal traffic
@@ -116,6 +115,7 @@
 - At `17:00:04` the infected device `10.9.23.102` does a DNS query of `api.ipfy.org` to get the users external IP address
 
 - At `17:02:46` the first email was found in `SMTP` containing usernames and passwords from `farshin@mailfa.com` and `ho3ein.sharifi@mailfa.com` at `17:02:49`
+    - Beacon attempts at extracting information
 
 ### Section 4 - Conclusion and References
 - Conclude with prevention techniques on how you can prevent such future incidents
