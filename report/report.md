@@ -91,8 +91,16 @@
 
 ### Section 2 - Methodology
 - What are the tools to be used for the intrusion analysis?
-    - Wireshark
-    - Wireshark Filters -> `basic`, `basic+` and `basic+dns`, columns (e.g. ) -> why choose those columns
+    - Wireshark, Base64 decoder
+    - Wireshark filters
+        - Initial infection
+        - Post infection
+        - Cobalt Stike servers
+        - Recon
+        - SMTP
+        - Exfil
+    - Wireshark columns
+      - `basic`, `basic+` and `basic+dns`, -> why choose those columns
   
 - Explain how you perform the intrusion analysis to identify the infected system information
   - IP address, MAC address, hostname, user account name of the infected machine, indicator of the infection, how the system got infected
@@ -107,27 +115,40 @@
 - **Use the answers to the quiz questions to guide your writeup**
 - Please provide screenshots of the results as evidence
 
-- At `2021-09-24 16:44:38`, device with IP address `10.9.23.102` performed a `HTTP GET` request over Port 80 to IP: `85.187.128.24` with domain name of `attirenepal.com` sent the user of the device a zip file using the `Litespeed` server by the name of `documents.zip` of length `580 bytes`. Which inside contained a file named `chart-1530076591.xls`. -> WHY WAS THIS MARKED AS INFECTIOUS -> after a download of a file a series of suspicious `POST's`are made to a dns over `HTTP Port 80`.
+- At `2021-09-24 16:44:38`, device with IP address `10.9.23.102` performed a `HTTP GET` to `attirenepal.com` IP(`85.187.128.24`) where the user received a zip file by the name of `documents.zip` of length `580 bytes`. Which inside contained a file named `chart-1530076591.xls`. 
   
-- During the download of the malicious file, 3 other domains were used to to download the suspicious `documents.zip`: `finejewels.com.au`, `thietbiagt.com` and `new.americold.com` between the times of `16:45:11` and `16:45:25`
+- After the initial download of the malicious file `documents.zip`, 3 `HTTPS` connections were established with the infected device: `finejewels.com.au` at `16:45:11`, `thietbiagt.com` at `16:45:21` and `new.americold.com` at `16:45:25`. Each of the domains were issued a digital certificate by GoDaddy
   - Deploying cobalt strike beacon components
   - All issued by GoDaddy CA
-  - Over `HTTPS`
   
 - After initial download, a series of `HTTP POST` requests are made to `maldivehost.net` from the infected device, which I assume are messages to the post infection traffic telling the user has downloaded the infected file.
-  - Over `HTTP`
+  - Random URI paths
+
+- At `16:53:24` and `16:53:26` a series of `GET` requests are made to `r3.i.lencr.org` and `x1.i.lencr.org` over `HTTP` traffic
+    - `Let's Encrypt OCSP` -> CA
+    - Possibly normal traffic 
+    - Possibly flagged from previous HTTPS connections to check the certificates
+    - WHY 5 MINUTES AFTER ESTABLISHING CONNECTION?
   
 - At `16:53:28`,`10.9.23.102` queries a DNS for `securitybusinpuff.com` where it returns `185.125.204.174`.
 - Similarly, `10.9.23.102` also queries a DNS for `survmeter.live` where it returns `185.106.96.158`
-  
-- Following on from the DNS queries, at `16:57:10` a `HTTP POST` requests are made to `ocsp.verisign.com` where they are then routed to `185.106.96.158` aka `survmeter.live` (Primary Cobalt strike server), and also at `16:57:15` to the same address
-  - To disguise as normal traffic
 
-- At `17:00:04` the infected device `10.9.23.102` does a DNS query of `api.ipfy.org` to get the users external IP address
-  - Attacker can get information of the setup of the network -> reconnaissance
+- `16:56:44` - Last POST to `maldivehost.net` -> All traffic to `ocsp.verisign.com` -> SIGNIFICANCE
+  
+- At `16:57:10`, a `HTTP POST` request are made to `ocsp.verisign.com` which are then routed to `185.106.96.158` aka `survmeter.live` (Primary Cobalt strike server), and also at `16:57:15` to the same address
+  - Mimic OCSP traffic so its not flagged
+
+- At `17:00:04` the infected device `10.9.23.102` queries `api.ipify.org`
+    - Returns the infected devices' public/external IP address so the attacker can find out if the device is behind a VPN or a proxy
+
+- `17:02:22` `HTTP GET` ends with `ocsp.verisign.com`
 
 - At `17:02:46` the first email was found in `SMTP` containing usernames and passwords from `farshin@mailfa.com` and `ho3ein.sharifi@mailfa.com` at `17:02:49`
-    - Beacon attempts at extracting information
+    - Credential exfiltration via email
+    - Where the `STMP` from `ho3ein.sharifi@mailfa.com` contained 
+      - `aG8zZWluLnNoYXJpZmlAbWFpbGZhLmNvbQ==` -> `ho3ein.sharifi@mailfa.com`
+      - `MTM2OTEzNjk=` -> `13691369` -> Assuming password
+      - Both Base64
 
 ### Section 4 - Conclusion and References
 - Conclude with prevention techniques on how you can prevent such future incidents
@@ -144,7 +165,9 @@
 
 | Time | Event | Source | Destination | Why |
 | ---- | ----- | ------ | ----------- | --- |
-| 16:44: 38 | 
+| 16:44: 38 | GET documents.zip | 10.9.23.102 | attirenepal.com:80 | Initial Infection |
+| 16:45:11-25 | HTTPS connections | 10.9.23.102 | finejewls.com.au/thietbiagt.com/new.americold.com | More malicious stuff?
+| 16: |
 
 - Timeline
     - Initial infection
@@ -179,14 +202,35 @@
 - Questions
     - !!HOW DID THEY DOWNLOAD THE FILE IN THE FIRST PLACE?!!
       - User accessed `attirenepal.com` via HTTP
+
+     - WHY WAS THE `documents.zip` marked as infectious
+      - After a download of a file a series of suspicious `POST's` are made to a dns over `HTTP`. Plus the file was downloaded over port 80
+
     - What is the significance of `10.9.23.5` and DNS
-      - Gateway possibly
+      - Router Gateway possibly for DNS 
+
+    - Why are the 3 additional domains that were used to aid the download of `documents.zip` flagged as suspicious?
+      - Use `VirusTotal` and they are flagged as suspicious
+      - Within a short time frame
+
     - What is the significance of `10.9.23.102` sending lots of `POST` requests to `maldivehost.net` at `16:46:16`
       - Over `HTTP`
+      - `maldivehost.net` is the post infection traffic, could be sending messages telling the attacker "The user has downloaded the infectious file" or something
+
+    - What is the significance of `maldivehost.net`, `ocsp.verisign.com`/`survmeter.live` and `securitybusinpuff.com`
+        - `maldivehost.net` -> First phase of C2, possibly fetching information about the machine and performing `POST` requests to attackers
+        - `ocsp.verisign.com` -> Attackers set the HTTP Host to a legitimate service so that the traffic going to that domain is not flagged as suspicious by the IDS/IPS. But in fact the data going to `oscp.verisign.com` is being routed to `survmeter.live` which is one of the attacker controlled IP addresses.
+          - Matches with the `GET` and `POST` requests
+          - `GET` requests -> receving tasks from attackers to perform
+          - `POST` requests -> sending information about device, network, user and the status of those tasks
+          - Evidence: Host header vs destination iP dont match, random looking URI tokens
+        - `securitybusinpuff.com` acts as the backup, incase `survmeter.live` gets shutdown or discovered, attackers can switch to the backup to keep up operations
+
+    - Why is the infected device making GET and POST requests to `ocsp.verisign.com`?
+      - The attackers use `ocsp.verisign.com` as a front to classify data coming in and out of this address as legitimate, but in fact it routes data to an attacker controlled IP address `survmeter.live`
+
     - Explain `r3.i.lencr.org` and `x1.i.lencr.org` and their impact on everything
       - e.g. Role in the cobalt strike servers
-      - Over `HTTP`
-    - Why are the 3 additional domains that were used to aid the download of `documents.zip` flagged as suspicious?
-      - Over `HTTPS`
-    - Why is `ocsp.verisign.com` suspicious
-      - Over `HTTP`
+      - `lencr.org` is a domain owned by `Lets Encrypt` which hosts data that is referenced inside the certificates they issue
+      - Possibly triggered from previous HTTPS connections as contain the names of 
+      - NOT SURE
