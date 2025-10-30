@@ -120,9 +120,9 @@ On the 24th September 2021 at 16:44:38, an incident occured with the
       - Standard -> No, Time, Source, Destination, Protocol, Length, Info
       - Customised -> Time, Source address, Source port, Destination dddress, destination port, Domain, Info, UTC
 
-The main tools i used for diagnosing this incident was wireshark on a Kali Linux system, as well as VirusTotal for analysisng suspicious domain names and IP addresses. Along with using an online base64 decoder to decode some of the information located during the exfiltration phase of the attack. 
+The main tools I used for diagnosing this incident was wireshark on a Kali Linux system, as well as VirusTotal for analysisng suspicious domain names and IP addresses (MAYBE). Along with using an online base64 decoder to decode some of the information located during the exfiltration phase of the attack. 
 
-In addition to using Wireshark on Kali Linux, I also changed the default wireshark configuration to include some pre defined filters, as well as changing the values in the columns section. 
+In addition to using Wireshark on Kali Linux, I also changed the default wireshark configuration to include some pre defined filters, as well as changing the values in the columns section. (WHY)
 
 - Explain how you perform the intrusion analysis to identify the infected system information
   - IP address, MAC address, hostname, user account name of the infected machine, indicator of the infection, how the system got infected
@@ -142,20 +142,27 @@ In addition to using Wireshark on Kali Linux, I also changed the default wiresha
     - Filtered smtp traffic
     - Encoded base64, decoded base64
 
-To spot the initial infection, I applied my `basic` filter (`(http.request or tls.handshake.type eq 1) and !(ssdp)`) which isolates HTTP/HTTPS traffic and excludes any SSDP (Simple Service Discovery Protocol) packets from the search, as they are not relevant. From there I looked for any GET or POST requests to any websites that use port 80 and export any packets that look suspicious to view the contents.
+To spot the initial infection, I applied my `basic` filter (`(http.request or tls.handshake.type eq 1) and !(ssdp)`) which isolates HTTP/HTTPS traffic and excludes any SSDP (Simple Service Discovery Protocol) packets from the search, as they are not relevant. 
 
-As the initial infection takes place at 16:44:38, I set a filter (`(frame.time >= "2021-09-24 16:45:11 UTC and frame.time <= "2021-09-24 "16:45:30 UTC") and tcp.port eq 443`) looking at the HTTPS traffic 1 minute after initial exposure. 
+From those results I looked for any GET or POST requests that are made to any websites that contain unusual domain names or even executables that use port 80 as a means for data transfer (NOT SURE). Those packets which are deemed as unusual are then exported from wireshark's builtin 'Export Object' function, where I can analyse the content of those packets and see if there are any other files located within. (MORE WORK)
 
-To identify the CSS (Cobalt Strike Servers), I used the Conversations menu from the Statistics tab, where I filtered all traffic under the TCP tab, and then sort that tab by number of packets. As CSS's do frequent communications between the attacker and the infected device, a CCS would have a high packet volumes meaning . To further clarify the identity of the Cobalt Strike Servers, I would look for communications that operate on the HTTP/HTTPS ports so port 80, 8080 and 443. 
+As the initial infection takes place at 16:44:38, I set a filter (`(frame.time >= "2021-09-24 16:45:11 UTC and frame.time <= "2021-09-24 "16:45:30 UTC") and tcp.port eq 443`) looking at the HTTPS traffic 1 minute after initial exposure. WHAT AM I LOOKING FOR? (MENTION THE HTTPS CONNECTIONS POSSIBLY)
+  - Rapid connections with HTTPS in less than 15s
+  - Cheap digital certificates
 
-Once I find the IP addresses of the Cobalt Strike servers I would clarify against DNS and so on.
+To identify the use of CSS (Cobalt Strike Servers), I used the Conversations menu from the Statistics tab, where I filtered all traffic under the TCP sub tab, and then sorted that tab by number of packets. As Cobalt Strike beacons frequently communicate to the attacker from the infected device through HTTP/HTTPS traffic, this can result in CSS having a much higher packet count compared to normal web browsing. To further clarify the identity of the Cobalt Strike Servers, I would also look for communications that operate on the HTTP/HTTPS ports (port 80, 8080 and 443) and then compare the IP addresses found from the two and see if any matches appear. 
 
-Next, I filtered the 
+Next, I would find the identity of the CSS by taking each of the IP addresses found in the previous point to be passed through a DNS filter, like `dns.a eq x` where `x` is the IP address. (WHY)
 
-NEED TO MENTION SOMETHING ABOUT THE DNS QUERY MADE TO `api.ipify.org`
+Next, I searched for any evasion techniques the CSS might use to avoid being detected by the IDS/IPS. In particular, searching for domain fronting, where I applied a filter `ip.addr == x` (where `x` is the address of the CSS), where I am looking for any POST or GET requests which are associated with that CSS looking for For each of the packets found, I analysed the contents by following the HTTP packet focusing on the Host Field, located in the Hypertext Transfer Protocol section and the Destination Field, located in the Internet Protocol section and seeing if those two values match. If they don't match and the Host field is a legitimate service (e.g. google.com or microsoft.com) and the Destination IP is something different to the Host field, then that might be a sign of domain fronting. (NEED TO LINK TO EXFIL)
 
-NEED TO MENTION SOMETHING ABOUT THE CREDENTIAL EXFIL
+(POSSIBLY)
+Additionally checking the URI of each packet could help tell if the packet is genuine or not. As if the URI is from a type of service (e.g. `ocsp`) then the URI will have a structured path with certificate serial numbers. Whereas malicious traffic will have random strings with no structure, merely using the front of service to bypass detection.
 
+Next I looked for any signs of exfiltration, by looking at the time after the initial infection and any frame containing "ip" I applied this filter `(dns) and (frame.time >= "2021-09-24 16:44:38 UTC) and (frame.contains "ip")`. As attackers often use services like `ipify` or `whatismyip` to get the external IP address of the infected device, as well as gain some knowledge about the device's setup (e.g. Is the device using a VPN or proxy? Is the device behind a NAT or firewall?) and network infrastructure.
+
+As the attacker was looking for way to obtain the device's external IP address then the attacker might be ready to exfiltrate through the use of emails or messages. Starting by filtering through SMTP traffic and by using the filter `smtp and (frame.contains "FROM" || frame.contains "SUBJECT")` wireshark will filter all packets containing "FROM" or "SUBJECT", as these packets could be potentially unencrypted. Most 'normal' traffic that is passed through SMTP is encrypted but when an attacker is looking to send data to themselves from the infected device, the attacker may not encrypt the message (WHY). Which means I can potentially export the packet and view the contents of what is being sent, potentially revealing what the attacker wants whether that is sensitive credentials or something worse.
+  (WHY START WITH SMTP) 
 
 ### Section 3 - Results
 - Present and explain the results
@@ -202,6 +209,7 @@ Finally, by analysing SMTP traffic, some of the traffic carried base64 encoded c
 - https://unit42.paloaltonetworks.com/unit42-customizing-wireshark-changing-column-display/
 - https://www.imperva.com/learn/application-security/cobalt-strike/ POSSIBLY
 - https://www.resolver.com/blog/write-effective-security-incident-report/
+- https://cloud.google.com/blog/topics/threat-intelligence/defining-cobalt-strike-components
 - Labs session 3 -> Using Wireshark – Display Filter Expressions
 - Lecture 5 -> Intrusion analysis-Wireshark
 
