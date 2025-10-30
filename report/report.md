@@ -99,6 +99,7 @@
 On the 24th September 2021 at 16:44:38, an incident occured with the 
 
 ### Section 2 - Methodology
+- Provide screenshots of the analysis using appropriate tool(s), inputs, and outputs to evidence the application of knowledge
 - What are the tools to be used for the intrusion analysis?
     - Wireshark
       - Kali Linux Distro 
@@ -119,25 +120,42 @@ On the 24th September 2021 at 16:44:38, an incident occured with the
       - Standard -> No, Time, Source, Destination, Protocol, Length, Info
       - Customised -> Time, Source address, Source port, Destination dddress, destination port, Domain, Info, UTC
 
+The main tools i used for diagnosing this incident was wireshark on a Kali Linux system, as well as VirusTotal for analysisng suspicious domain names and IP addresses. Along with using an online base64 decoder to decode some of the information located during the exfiltration phase of the attack. 
+
+In addition to using Wireshark on Kali Linux, I also changed the default wireshark configuration to include some pre defined filters, as well as changing the values in the columns section. 
+
 - Explain how you perform the intrusion analysis to identify the infected system information
   - IP address, MAC address, hostname, user account name of the infected machine, indicator of the infection, how the system got infected
+  - NEED TO FIND MAC ADDRESS + HOSTNAME + USER ACCOUNT NAME OF THE INFECTED MACHINE
 
-The main tools i used for diagnosing this incident was wireshark on a Kali Linux system, as well as VirusTotal for analysisng suspicious domain names and IP addresses. Along with using an online base64 decoder to decode some of the information located during the exfiltration phase of the attack.
+- Topics need to include
+  - Initial infection
+    - Noticed infected device downloading `documents.zip` from `attirenepal.com`
+  - Cobalt Strike Servers
+    - `maldivehost.net` -> http traffic + random URI's + packet length (min: 265, max: 297) + time after initial download: 1 min 36s + frequent POST activity over HTTP
+    - `survmeter.live` and `securitybusinpuff.com`
+      - Statistics -> Conversations -> TCP -> Sort by packet number -> High number = odd?
+  - Host header camo
+    - data to and from `ocsp.verisign.com` is actually from `survmeter.live`
+      - IP mismatch
+  - Credential Exfil
+    - Filtered smtp traffic
+    - Encoded base64, decoded base64
 
-- Cobalt Strike Servers
-  - Statistics -> Conversations -> TCP -> Sort by packet number
-  - 
+To spot the initial infection, I applied my `basic` filter (`(http.request or tls.handshake.type eq 1) and !(ssdp)`) which isolates HTTP/HTTPS traffic and excludes any SSDP (Simple Service Discovery Protocol) packets from the search, as they are not relevant. From there I looked for any GET or POST requests to any websites that use port 80 and export any packets that look suspicious to view the contents.
 
-- For identifying the infected device, I started by filtering HTTP traffic
-For identifying the infected device, I started by filtering HTTP traffic by applying the `http and(!ssdp)` filter in Wireshark and went to the first packet displayed. Where I then followed the TCP stream of 
+As the initial infection takes place at 16:44:38, I set a filter (`(frame.time >= "2021-09-24 16:45:11 UTC and frame.time <= "2021-09-24 "16:45:30 UTC") and tcp.port eq 443`) looking at the HTTPS traffic 1 minute after initial exposure. 
 
-- Noticed infected device downloading `documents.zip` from `attirenepal.com`
-- Found post-infection C2 activity from repeated `POST` request to `maldivehost.net`
-- Used Conversations and DNS queries to find Cobalt Strike Servers (`survmeter.live` and `securitybusinpuf.com`)
-- Checked packets -> Host headers + payloads + URI's
-- Detected credential exfiltration in SMTP traffic with encoded username and password
+To identify the CSS (Cobalt Strike Servers), I used the Conversations menu from the Statistics tab, where I filtered all traffic under the TCP tab, and then sort that tab by number of packets. As CSS's do frequent communications between the attacker and the infected device, a CCS would have a high packet volumes meaning . To further clarify the identity of the Cobalt Strike Servers, I would look for communications that operate on the HTTP/HTTPS ports so port 80, 8080 and 443. 
 
-- Provide screenshots of the analysis using appropriate tool(s), inputs, and outputs to evidence the application of knowledge
+Once I find the IP addresses of the Cobalt Strike servers I would clarify against DNS and so on.
+
+Next, I filtered the 
+
+NEED TO MENTION SOMETHING ABOUT THE DNS QUERY MADE TO `api.ipify.org`
+
+NEED TO MENTION SOMETHING ABOUT THE CREDENTIAL EXFIL
+
 
 ### Section 3 - Results
 - Present and explain the results
@@ -241,6 +259,13 @@ Finally, by analysing SMTP traffic, some of the traffic carried base64 encoded c
   - Post infection traffic
     - A lot of `HTTP POST` requests to `maldivehost.net` -> DETAIL ABOUT PACKETS WERE SENT (e.g. time frame, length, content? -> SMTP possibly)
     - DNS query of `api.ipfy.org` to get users external IP address at `2021-09-24 17:00:04` 
+
+  - Times of POST requests to `maldivehost.net`
+    - 1st -> `16:46:16`
+    - 2nd -> `16:46:41`
+    - 3rd -> `16:47:06`
+    - 4th -> `16:47:31`
+    - 5th -> `
         
 - Questions
     - !!HOW DID THEY DOWNLOAD THE FILE IN THE FIRST PLACE?!!
