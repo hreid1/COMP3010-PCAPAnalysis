@@ -127,18 +127,26 @@ The main tools i used for diagnosing this incident was wireshark on a Kali Linux
 - Checked packets -> Host headers + payloads + URI's
 - Detected credential exfiltration in SMTP traffic with encoded username and password
 
-
-  
 - Provide screenshots of the analysis using appropriate tool(s), inputs, and outputs to evidence the application of knowledge
-
 
 ### Section 3 - Results
 - Present and explain the results
 - **Use the answers to the quiz questions to guide your writeup**
 - Please provide screenshots of the results as evidence
 
+| Time | Event |
+| ---- | ----- |
+| 16:44:38 | GET `documents.zip` |
+| 16:45:11-25 | HTTPS connections |
+| 16:46:16 | POST to `maldivehost.net` |
+| 16:53:28 | DNS query for `securitybusinpuff.com` |
+| 16:55:08 | GET requests to `ocsp.verisign.com` / `survmeter.live` |
+| 16:55:10 | DNS query for `survmeter.live` |
+| 17:00:04 | DNS query for `api.ipify.org |
+| 17:02:46 | SMTP exfiltration |  
+
 - Initial infection: `2021-09-24 16:44:38` `documents.zip` was downloaded to `10.9.23.102` from `attirenepal.com` containing a `chart-1530076591.xls` file
-- HTTPS connections to `finejewels.com.au`, `thietbiagt.com`, `new.americold.com`
+- HTTPS connections to `finejewels.com.au`, `thietbiagt.com`, `new.americold.com` (GoDaddy CA)
 - C2 activity
   - POST to `maldivehost.net`
   - DNS for `securitybusinpuff.com` (`185.125.204.174`) and `survmeter.live` (`185.106.96.158`)
@@ -205,12 +213,6 @@ Then at `17:02:46`, by analysing `SMTP` traffic an email from `farshin@mailfa.co
   - 
 
 ## Notes
-
-| Time | Event | Source | Destination | Why |
-| ---- | ----- | ------ | ----------- | --- |
-| 16:44: 38 | GET documents.zip | 10.9.23.102 | attirenepal.com:80 | Initial Infection |
-| 16:45:11-25 | HTTPS connections | 10.9.23.102 | finejewls.com.au/thietbiagt.com/new.americold.com | More malicious stuff?
-| 16: |
 
 - Timeline
     - Initial infection
