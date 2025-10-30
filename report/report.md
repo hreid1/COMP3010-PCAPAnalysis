@@ -100,27 +100,37 @@ On the 24th September 2021 at 16:44:38, an incident occured with the
 
 ### Section 2 - Methodology
 - What are the tools to be used for the intrusion analysis?
-    - Wireshark, Base64 decoder
+    - Wireshark
+      - Kali Linux Distro 
+      - Base64 decoder -> For SMTP
     - Wireshark filters
-        - Initial infection
-        - Post infection
-        - Cobalt Stike servers
-        - Recon
-        - SMTP
-        - Exfil
+        - Initial infection `http and (!ssdp)`
+        - Post infection -> `http.request.method == "POST"` 
+          - 3 HTTPS connections -> `(frame.time >= "2021-09-24 16:45:11 UTC and frame.time <= "2021-09-24 "16:45:30 UTC") and tcp.port eq 443` 
+        - Cobalt Stike servers -> Statistics -> Conservations -> TCP -> filter by packet
+        - Recon -> `(dns) and (frame.time >= "2021-09-24 16:44:38 UTC) and (frame.contains "ip")`
+        - Exfil -> SMTP
+        - Custom filters
+          - `basic` -> `(http.request or tls.handshake.type eq 1) and !(ssdp)`
+          - `basic+` -> `(http.request or tls.handshake.type eq 1 or (tcp.flags.syn eq 1 and tcp.flags.ack eq 0)) and !(ssdp)`
+          - `basic+dns` -> `(http.request or tls.handshake.type eq 1 or (tcp.flags.syn eq 1 and tcp.flags.ack eq 0) or dns) and !(ssdp)` 
+        - -> why choose those columns
     - Wireshark columns
-      - `basic`, `basic+` and `basic+dns`, -> why choose those columns
-
-The main tools i used for diagnosing this incident was wireshark on a Kali Linux system, as well as VirusTotal for analysisng suspicious domain names and IP addresses. Along with using an online base64 decoder to decode some of the information located in the exfiltration phase of the attack.
+      - Standard -> No, Time, Source, Destination, Protocol, Length, Info
+      - Customised -> Time, Source address, Source port, Destination dddress, destination port, Domain, Info, UTC
 
 - Explain how you perform the intrusion analysis to identify the infected system information
   - IP address, MAC address, hostname, user account name of the infected machine, indicator of the infection, how the system got infected
+
+The main tools i used for diagnosing this incident was wireshark on a Kali Linux system, as well as VirusTotal for analysisng suspicious domain names and IP addresses. Along with using an online base64 decoder to decode some of the information located during the exfiltration phase of the attack.
 
 - Cobalt Strike Servers
   - Statistics -> Conversations -> TCP -> Sort by packet number
   - 
 
 - For identifying the infected device, I started by filtering HTTP traffic
+For identifying the infected device, I started by filtering HTTP traffic by applying the `http and(!ssdp)` filter in Wireshark and went to the first packet displayed. Where I then followed the TCP stream of 
+
 - Noticed infected device downloading `documents.zip` from `attirenepal.com`
 - Found post-infection C2 activity from repeated `POST` request to `maldivehost.net`
 - Used Conversations and DNS queries to find Cobalt Strike Servers (`survmeter.live` and `securitybusinpuf.com`)
@@ -133,6 +143,53 @@ The main tools i used for diagnosing this incident was wireshark on a Kali Linux
 - Present and explain the results
 - **Use the answers to the quiz questions to guide your writeup**
 - Please provide screenshots of the results as evidence
+
+At `16:44:38`, `10.9.23.102` downloaded `documents.zip` from `attirenepal.com` (IP: `85.187.127.4`) over `HTTP`. Where the zip contained a `chart-1530076591.xls` file.
+
+33 seconds later after the intial download of `documents.zip`, at `16:45:11` to `16:45:30`, `10.9.23.102` setup 3 HTTPS connections with `finejewels.com.au`, `thietbiagt.com`, `new.americold`.
+
+Additionally at `16:46:16` to `16:56:44`, a series of repeated POST requests were made to `maldivehost.net` (IP: `208.91.128.6`) which all contained random URIs, as well as (SOMETHING ABOUT PAYLOADS + CONSISTENT LENGTH SIZE)
+  - Min packet length -> 265 bytes
+  - Max packet length -> 297 bytes
+  - Could be posting information about the system or the device OR telling the attacker that the device has been infected
+
+At `16:53:28`, `10.9.23.5` resolved a DNS query by `10.9.23.102` for `securitybusinpuff.com` (IP: `185.125.204.174`) and at `16:55:10`, `10.9.23.102` did another DNS query but for `survmeter.live` (IP: `185.106.96.158`). These IP's match up with the details found for the Cobalt Strike Servers mentioned in the methodology section.
+
+Between `16:55:08` and `17:02:22`, A number of GET and POST requests were made to `ocsp.verisign.com`, however those POST requests were not going to `ocsp.verisign.com` but to `survmeter.live` instead. 
+  - Host/IP mismatch, random URI -> Cobalt strike using mimicking OCSP traffic to evade IDS/IPS detection
+  - GET requests -> pull in tasks
+  - POST requests -> tells the attacker the status of those tasks 
+
+At `17:00:04`, a DNS query for `api.ipify.org` was made, suggesting that the attacker made this DNS query to get the infected device's external IP address, as well as extra information regarding if the device is using a VPN or proxy.
+
+Finally, by analysing SMTP traffic, some of the traffic carried base64 encoded credentials. For example, at `17:02:49` a `MAIL FROM ho3ein.sharifi@mailfa.com` contained a encoded username and password using Base64. 
+- `aG8zZWluLnNoYXJpZmlAbWFpbGZhLmNvbQ==` -> `ho3ein.sharifi@mailfa.com` - username
+- `MTM2OTEzNjk=` -> `13691369` - password
+
+
+### Section 4 - Conclusion and References
+- Conclude with prevention techniques on how you can prevent such future incidents
+- Discuss any relevant open issues/challenges
+
+- Issues / challenges
+  - Data leakage -> GDPR 
+  - Business implications
+  - Could still be located in the system
+
+- Preventation techniques
+  - IDS/IPS rules -> include rules for GET and POST requests that if random URI's are detected then they need to be flagged 
+
+#### References
+
+- https://unit42.paloaltonetworks.com/unit42-customizing-wireshark-changing-column-display/
+- https://www.imperva.com/learn/application-security/cobalt-strike/ POSSIBLY
+- https://www.resolver.com/blog/write-effective-security-incident-report/
+- Labs session 3 -> Using Wireshark – Display Filter Expressions
+- Lecture 5 -> Intrusion analysis-Wireshark
+
+## Notes
+
+- Timeline
 
 | Time | Event |
 | ---- | ----- |
@@ -156,78 +213,19 @@ The main tools i used for diagnosing this incident was wireshark on a Kali Linux
 - Exfil
   - SMTP traffic with Base64-encoded credentials (`farshin@mailfa.com`, `ho3ein.sharifi@mailfa.com`) 
 
-As a result, by looking at `HTTP` traffic the device with IP address of `10.9.23.102` performed a `GET` request to `attirenepal.com` (IP: `85.187.128.24`), where the infected device received a `200 OK` from `85.187.128.24` zip file called `documents.zip` of length `580 bytes`, where inside contained a file named `chart-1530076591.xls`. 
-
-At `16:45:11`, 33s after the initial download of `documents.zip`, 3 `HTTPS` connections were established within a 15s timeframe: `finejewels.com.au` at `16:45:11`, `thietbiagt.com` at `16:45:21` and `new.americold.com` at `16:45:25`. Each of these domains were issued a digital certificate by GoDaddy
-  - Deploying cobalt strike beacon components
-  - All issued by GoDaddy CA
-
-At `16:46:16`, 1 minute 38s after initial exposure, a series of `POST` requests were made to a domain by the name of `maldivehost.net` over `HTTP` traffic. These `POST` requests contained random URI paths as well as random inside content indicating that `maldivehost.net` may be suspicious or involved in the attack.
-- Intermittent `POST` requests from `16:46:16` - `16:46:44`
-- Could use virustotal to back up
-  
-- MAYBE MENTION COBALT STRIKE SERVERS HERE
-  - Statistics -> Conservations -> TCP -> Packet number
-  - Mention why `185.125.204.174` and `185.106.96.158`, why not the other ones on port 443 and 65400
-    - Aligns with cobalt strike attacks operating on HTTP ports
-    - Mention how it links with `ocsp.verisign.com`
-By looking at the conservations menu in the wireshark statistics menu, and then filtering by TCP and then sorting via packet number. There was an alarmingly high number of packets being sent to IP address `185.125.204.174:8080` and `185.106.96.158:80`
-  
-At approximately `16:53:28` and at `16:55:10`, the infected device `10.9.23.102` sends DNS queries to `10.9.23.5` to resolve some IP addresses `185.125.204.174` and `185.106.96.158`. Which mentioned earlier point to the primary and secondary cobalt strike servers `securitybusinpuff.com` and `survmeter.live` -> USED FOR LATER
-  - Establish connection with cobalt strike servers
-
-At `16:55:08` the infected device starts making `GET` requests to `ocsp.versign.com` which is one of the cobalt strike servers. By using the IP address for `ocsp.verisign.com` as a filter for DNS, we find out that `ocsp.verisign.com` is routing traffic to `survmeter.live`
-  - Assume fetching tasks from attacker (e.g. )
-
-- `16:56:44` - Last POST to `maldivehost.net` -> All traffic to `ocsp.verisign.com` -> SIGNIFICANCE
-  - Shifting C2 SERVERS MAYBE?
-  
-At `16:57:10` a `POST` request was made to `ocsp.verisign.com` over `HTTP` traffic. This `POST` was rerouted to `survmeter.live` as the IP address used for `oscp.verisign.com` can be used to apply as a DNS filter 
-  - Mimic OCSP traffic so its not flagged by IDS/IPS
-  - Repeated again at `16:57:15`
-
-At `17:00:04` the infected device sent a DNS query to `10.9.23.5` to resolve `api.ipify.org` which returns the infected device's external IP address
-  - The attacker did this to find out if the device is behind a VPN or a proxy
-
-- At `17:02:46` the first email was found in `SMTP` containing usernames and passwords from `farshin@mailfa.com` and `ho3ein.sharifi@mailfa.com` at `17:02:49`
-    - Credential exfiltration via email
-    - Where the `STMP` from `ho3ein.sharifi@mailfa.com` contained 
-      - `aG8zZWluLnNoYXJpZmlAbWFpbGZhLmNvbQ==` -> `ho3ein.sharifi@mailfa.com`
-      - `MTM2OTEzNjk=` -> `13691369` -> Assuming password
-      - Both Base64
-      - `17:02:46` `farshin@malifa.com` + `17:02:49` `ho3ein.sharifi@mailfa.com` -> Failed
-      - `17:03:30` `cristianodummer@cultura.com.br` -> Success
-
-Then at `17:02:46`, by analysing `SMTP` traffic an email from `farshin@mailfa.com` was detected, which contained usernames and passwords both encoded by base64. This is a sign of credential exfiltration via email.
-  - Mention the 3 successful/unsuccessful attacks
-
-### Section 4 - Conclusion and References
-- Conclude with prevention techniques on how you can prevent such future incidents
-- Discuss any relevant open issues/challenges
-
-- Issues / challenges
-  - Data leakage -> GDPR 
-  - Business implications
-
-- Preventation techniques
-  - 
-
-## Notes
-
-- Timeline
-    - Initial infection
+  - Initial infection
     - `2021-09-24 16:44:38` `documents.zip` downloaded to `10.9.23.102`
     - 3 Additional domains that helped in the download of the malicious file
-        - `16:45:11` -> `finejewels.com.au`
-        - `16:45:21` -> `thietbiagt.com`
-        - `16:45:25` -> `new.americold.com` 
+      - `16:45:11` -> `finejewels.com.au`
+      - `16:45:21` -> `thietbiagt.com`
+      - `16:45:25` -> `new.americold.com` 
 
-    - Command and Control
+  - Command and Control
     - IP Addresses of Cobalt Strike Servers (`185.106.96.158`, `185.125.204.174`)
     - `16:46:16` -> `HTTP POST` to `maldivehost.net`
-        - `16:53:23` -> `HTTP POST` with `maldivehost.net` ends
-        - `16:53:24` -> `HTTP GET` to `r3.i.lencr.org` -> `Internet Research Group`
-        - `16:53:26` -> `HTTP GET` to `x1.i.lencr.org`
+      - `16:53:23` -> `HTTP POST` with `maldivehost.net` ends
+      - `16:53:24` -> `HTTP GET` to `r3.i.lencr.org` -> `Internet Research Group`
+      - `16:53:26` -> `HTTP GET` to `x1.i.lencr.org`
 
     - `16:53:28` -> query response to `securitybusinpuff.com` at `185.125.204.174` 
     - `16:55:10` -> query response from `survmeter.live` at `185.106.96.158` 
@@ -235,12 +233,12 @@ Then at `17:02:46`, by analysing `SMTP` traffic an email from `farshin@mailfa.co
     - `16:57:10` -> `HTTP POST` to `ocsp.verisign.com`
     - `16:57:15` -> `HTTP POST` to `ocsp.verisign.com`
 
-    - Exfiltration
+  - Exfiltration
     - `17:00:04` DNS query of `api.ipfy.org` to get users external IP address
     - First email observed in smtp -> `farshin@mailfa.com` at `17:02:46`
     - Second email observed in smtp -> `ho3ein.sharifi's` at `17:02:49`
 
-- Post infection traffic
+  - Post infection traffic
     - A lot of `HTTP POST` requests to `maldivehost.net` -> DETAIL ABOUT PACKETS WERE SENT (e.g. time frame, length, content? -> SMTP possibly)
     - DNS query of `api.ipfy.org` to get users external IP address at `2021-09-24 17:00:04` 
         
@@ -289,4 +287,48 @@ Then at `17:02:46`, by analysing `SMTP` traffic an email from `farshin@mailfa.co
 - `17:02:22` `HTTP GET` ends with `ocsp.verisign.com`
 - MAYBE MENTION TCP/IP LAYER
 
+## Draft 1 - Results
+As a result, by looking at `HTTP` traffic the device with IP address of `10.9.23.102` performed a `GET` request to `attirenepal.com` (IP: `85.187.128.24`), where the infected device received a `200 OK` from `85.187.128.24` zip file called `documents.zip` of length `580 bytes`, where inside contained a file named `chart-1530076591.xls`. 
 
+At `16:45:11`, 33s after the initial download of `documents.zip`, 3 `HTTPS` connections were established within a 15s timeframe: `finejewels.com.au` at `16:45:11`, `thietbiagt.com` at `16:45:21` and `new.americold.com` at `16:45:25`. Each of these domains were issued a digital certificate by GoDaddy
+  - Deploying cobalt strike beacon components
+  - All issued by GoDaddy CA
+
+At `16:46:16`, 1 minute 38s after initial exposure, a series of `POST` requests were made to a domain by the name of `maldivehost.net` over `HTTP` traffic. These `POST` requests contained random URI paths as well as random inside content indicating that `maldivehost.net` may be suspicious or involved in the attack.
+- Intermittent `POST` requests from `16:46:16` - `16:46:44`
+- Could use virustotal to back up
+  
+- MAYBE MENTION COBALT STRIKE SERVERS HERE
+  - Statistics -> Conservations -> TCP -> Packet number
+  - Mention why `185.125.204.174` and `185.106.96.158`, why not the other ones on port 443 and 65400
+    - Aligns with cobalt strike attacks operating on HTTP ports
+    - Mention how it links with `ocsp.verisign.com`
+By looking at the conservations menu in the wireshark statistics menu, and then filtering by TCP and then sorting via packet number. There was an alarmingly high number of packets being sent to IP address `185.125.204.174:8080` and `185.106.96.158:80`
+  
+At approximately `16:53:28` and at `16:55:10`, the infected device `10.9.23.102` sends DNS queries to `10.9.23.5` to resolve some IP addresses `185.125.204.174` and `185.106.96.158`. Which mentioned earlier point to the primary and secondary cobalt strike servers `securitybusinpuff.com` and `survmeter.live` -> USED FOR LATER
+  - Establish connection with cobalt strike servers
+
+At `16:55:08` the infected device starts making `GET` requests to `ocsp.versign.com` which is one of the cobalt strike servers. By using the IP address for `ocsp.verisign.com` as a filter for DNS, we find out that `ocsp.verisign.com` is routing traffic to `survmeter.live`
+  - Assume fetching tasks from attacker (e.g. )
+
+- `16:56:44` - Last POST to `maldivehost.net` -> All traffic to `ocsp.verisign.com` -> SIGNIFICANCE
+  - Shifting C2 SERVERS MAYBE?
+  
+At `16:57:10` a `POST` request was made to `ocsp.verisign.com` over `HTTP` traffic. This `POST` was rerouted to `survmeter.live` as the IP address used for `oscp.verisign.com` can be used to apply as a DNS filter 
+  - Mimic OCSP traffic so its not flagged by IDS/IPS
+  - Repeated again at `16:57:15`
+
+At `17:00:04` the infected device sent a DNS query to `10.9.23.5` to resolve `api.ipify.org` which returns the infected device's external IP address
+  - The attacker did this to find out if the device is behind a VPN or a proxy
+
+- At `17:02:46` the first email was found in `SMTP` containing usernames and passwords from `farshin@mailfa.com` and `ho3ein.sharifi@mailfa.com` at `17:02:49`
+    - Credential exfiltration via email
+    - Where the `STMP` from `ho3ein.sharifi@mailfa.com` contained 
+      - `aG8zZWluLnNoYXJpZmlAbWFpbGZhLmNvbQ==` -> `ho3ein.sharifi@mailfa.com`
+      - `MTM2OTEzNjk=` -> `13691369` -> Assuming password
+      - Both Base64
+      - `17:02:46` `farshin@malifa.com` + `17:02:49` `ho3ein.sharifi@mailfa.com` -> Failed
+      - `17:03:30` `cristianodummer@cultura.com.br` -> Success
+
+Then at `17:02:46`, by analysing `SMTP` traffic an email from `farshin@mailfa.com` was detected, which contained usernames and passwords both encoded by base64. This is a sign of credential exfiltration via email.
+  - Mention the 3 successful/unsuccessful attacks
