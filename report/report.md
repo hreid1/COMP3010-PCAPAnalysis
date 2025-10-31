@@ -118,11 +118,15 @@ On the 24th September 2021 at 16:44:38, an incident occured with the
         - -> why choose those columns
     - Wireshark columns
       - Standard -> No, Time, Source, Destination, Protocol, Length, Info
-      - Customised -> Time, Source address, Source port, Destination dddress, destination port, Domain, Info, UTC
+      - Customised -> Time, Source address, Source port, Destination address, destination port, Domain, Info, UTC
 
 The main tools I used for diagnosing this incident was wireshark on a Kali Linux system, as well as VirusTotal for analysisng suspicious domain names and IP addresses (MAYBE). Along with using an online base64 decoder to decode some of the information located during the exfiltration phase of the attack. 
 
-In addition to using Wireshark on Kali Linux, I also changed the default wireshark configuration to include some pre defined filters, as well as changing the values in the columns section. (WHY)
+___
+
+In addition to using Wireshark on Kali Linux, I also changed the default wireshark configuration to include some pre defined filters, and changed the values for some of the columns. For example, by adding columns like source address, source port, destination adress and destination port, this allows to quickly overview the contents of the packet without examining or exporting the packet further. For domain, seeing the domain of an IP address can be used for detecting signs of domain fronting as it shows the comparison betwen destination IP and the domain column. Also by changing the traditional time, from time since beginning of capture to UTC, to ensure consistent timings across all timezones.
+
+___
 
 - Explain how you perform the intrusion analysis to identify the infected system information
   - IP address, MAC address, hostname, user account name of the infected machine, indicator of the infection, how the system got infected
@@ -144,17 +148,25 @@ In addition to using Wireshark on Kali Linux, I also changed the default wiresha
 
 To spot the initial infection, I applied my `basic` filter (`(http.request or tls.handshake.type eq 1) and !(ssdp)`) which isolates HTTP/HTTPS traffic and excludes any SSDP (Simple Service Discovery Protocol) packets from the search, as they are not relevant. 
 
-From those results I looked for any GET or POST requests that are made to any websites that contain unusual domain names or even executables that use port 80 as a means for data transfer (NOT SURE). Those packets which are deemed as unusual are then exported from wireshark's builtin 'Export Object' function, where I can analyse the content of those packets and see if there are any other files located within. (MORE WORK)
+---
+
+From those results I looked for any GET or POST requests that are made to any websites that contain unusual domain names or even executables (.zip, .dll, .exe) that use port 80 as a means for data transfer (NOT SURE). Those packets which I deemed as unusual are then exported using wireshark's builtin 'Export Object' function, where I can analyse the content of those packets and see if there are any other files located within. (MORE WORK)
 
 As the initial infection takes place at 16:44:38, I set a filter (`(frame.time >= "2021-09-24 16:45:11 UTC and frame.time <= "2021-09-24 "16:45:30 UTC") and tcp.port eq 443`) looking at the HTTPS traffic 1 minute after initial exposure. WHAT AM I LOOKING FOR? (MENTION THE HTTPS CONNECTIONS POSSIBLY)
   - Rapid connections with HTTPS in less than 15s
   - Cheap digital certificates
 
+---
+
 To identify the use of CSS (Cobalt Strike Servers), I used the Conversations menu from the Statistics tab, where I filtered all traffic under the TCP sub tab, and then sorted that tab by number of packets. As Cobalt Strike beacons frequently communicate to the attacker from the infected device through HTTP/HTTPS traffic, this can result in CSS having a much higher packet count compared to normal web browsing. To further clarify the identity of the Cobalt Strike Servers, I would also look for communications that operate on the HTTP/HTTPS ports (port 80, 8080 and 443) and then compare the IP addresses found from the two and see if any matches appear. 
+
+___
 
 Next, I would find the identity of the CSS by taking each of the IP addresses found in the previous point to be passed through a DNS filter, like `dns.a eq x` where `x` is the IP address. (WHY)
 
-Next, I searched for any evasion techniques the CSS might use to avoid being detected by the IDS/IPS. In particular, searching for domain fronting, where I applied a filter `ip.addr == x` (where `x` is the address of the CSS), where I am looking for any POST or GET requests which are associated with that CSS looking for For each of the packets found, I analysed the contents by following the HTTP packet focusing on the Host Field, located in the Hypertext Transfer Protocol section and the Destination Field, located in the Internet Protocol section and seeing if those two values match. If they don't match and the Host field is a legitimate service (e.g. google.com or microsoft.com) and the Destination IP is something different to the Host field, then that might be a sign of domain fronting. (NEED TO LINK TO EXFIL)
+___
+
+Next, I searched for any evasion techniques the CSS's might use to avoid being detected by the IDS/IPS. In particular, searching for domain fronting, where I applied a filter `ip.addr == x` (where `x` is the IP address of the CSS), where I am looking for any POST or GET requests which are associated with that CSS. For each of the packets found, I analysed the contents by following the HTTP packet focusing on the Host Field, located in the Hypertext Transfer Protocol section and the Destination Field, located in the Internet Protocol section and seeing if those two values match. If they don't match and the Host field is a legitimate service (e.g. google.com or microsoft.com) and the Destination IP is something different to the Host field, then that might be a sign of domain fronting. (NEED TO LINK TO EXFIL)
 
 (POSSIBLY)
 Additionally checking the URI of each packet could help tell if the packet is genuine or not. As if the URI is from a type of service (e.g. `ocsp`) then the URI will have a structured path with certificate serial numbers. Whereas malicious traffic will have random strings with no structure, merely using the front of service to bypass detection.
@@ -212,6 +224,7 @@ Finally, by analysing SMTP traffic, some of the traffic carried base64 encoded c
 - https://cloud.google.com/blog/topics/threat-intelligence/defining-cobalt-strike-components
 - Labs session 3 -> Using Wireshark – Display Filter Expressions
 - Lecture 5 -> Intrusion analysis-Wireshark
+- https://www.threatdown.com/blog/explained-domain-fronting/
 
 ## Notes
 
@@ -320,14 +333,34 @@ Finally, by analysing SMTP traffic, some of the traffic carried base64 encoded c
 - `17:02:22` `HTTP GET` ends with `ocsp.verisign.com`
 - MAYBE MENTION TCP/IP LAYER
 
-## Draft 1 - Results
-As a result, by looking at `HTTP` traffic the device with IP address of `10.9.23.102` performed a `GET` request to `attirenepal.com` (IP: `85.187.128.24`), where the infected device received a `200 OK` from `85.187.128.24` zip file called `documents.zip` of length `580 bytes`, where inside contained a file named `chart-1530076591.xls`. 
+## Draft 1 
 
-At `16:45:11`, 33s after the initial download of `documents.zip`, 3 `HTTPS` connections were established within a 15s timeframe: `finejewels.com.au` at `16:45:11`, `thietbiagt.com` at `16:45:21` and `new.americold.com` at `16:45:25`. Each of these domains were issued a digital certificate by GoDaddy
+### Methodology 
+
+•	What are the tools to be used for the intrusion analysis
+•	Explain how you perform the intrusion analysis to identify the infected system information (IP address, MAC address, hostname, user account name of the infected machine)
+•	Include an indicator of the infection, and how the system got infected
+•	Provide screenshots of the analysis using appropriate tool(s), inputs and outputs to evidence the application of knowledge
+
+
+- Next, I searched for any evasion techniques that the CSS’s might use to avoid being detected by the IDS/IPS, such as domain fronting. By using the IP addresses found from the conversation’s menu parsing them through an IP address filter, I can see all the traffic that is linked with each Cobalt Strike Server. From there, I am looking for any POST or GET requests that are made from these addresses, paying attention to the value in the Host field, MAYBE SOME ABOUT HTTP/PORT 80 and by comparing the Host Field and the Destination IP, I can see if the attacker is performing evasion techniques AND BY LOOKING AT THE URI
+- If CSS was used then Cobalt Strike beacons often communicate to the attacker from the infected device through HTTP/HTTPS traffic (port 80, 8080 and 443). Which can result in CSS having a much higher packet count compared to normal web browsing and being able to be spotted from the conversations menu.
+- As the attacker is looking for ways to obtain the devices external IP, the next step is to check if the attacker is attempting to use emails or messages as a means of escaping with the data. By using this filter, it filters through all packets using the SMTP protocol and if they contain any words like “From:” or “Subject:”. As this filter basically looks for unencrypted data that is being passed through SMTP, as an attacker may not bother to encrypt data that is being sent to themselves from the infected device. If that is the case, I can then export the packet using the Wireshark feature from earlier and analyse the contents of the packet. Potentially revealing what the attacker is after whether that is credentials or something more sensitive.
+
+### Results
+
+•	Present and explain the results
+•	Use the answers to the quiz questions to guide your writeup
+•	Provide screenshots of the results as evidence
+
+
+- As a result, by looking at `HTTP` traffic the device with IP address of `10.9.23.102` performed a `GET` request to `attirenepal.com` (IP: `85.187.128.24`), where the infected device received a `200 OK` from `85.187.128.24` zip file called `documents.zip` of length `580 bytes`, where inside contained a file named `chart-1530076591.xls`. 
+
+- At `16:45:11`, 33s after the initial download of `documents.zip`, 3 `HTTPS` connections were established within a 15s timeframe: `finejewels.com.au` at `16:45:11`, `thietbiagt.com` at `16:45:21` and `new.americold.com` at `16:45:25`. Each of these domains were issued a digital certificate by GoDaddy
   - Deploying cobalt strike beacon components
   - All issued by GoDaddy CA
 
-At `16:46:16`, 1 minute 38s after initial exposure, a series of `POST` requests were made to a domain by the name of `maldivehost.net` over `HTTP` traffic. These `POST` requests contained random URI paths as well as random inside content indicating that `maldivehost.net` may be suspicious or involved in the attack.
+- At `16:46:16`, 1 minute 38s after initial exposure, a series of `POST` requests were made to a domain by the name of `maldivehost.net` over `HTTP` traffic. These `POST` requests contained random URI paths as well as random inside content indicating that `maldivehost.net` may be suspicious or involved in the attack.
 - Intermittent `POST` requests from `16:46:16` - `16:46:44`
 - Could use virustotal to back up
   
@@ -338,20 +371,20 @@ At `16:46:16`, 1 minute 38s after initial exposure, a series of `POST` requests 
     - Mention how it links with `ocsp.verisign.com`
 By looking at the conservations menu in the wireshark statistics menu, and then filtering by TCP and then sorting via packet number. There was an alarmingly high number of packets being sent to IP address `185.125.204.174:8080` and `185.106.96.158:80`
   
-At approximately `16:53:28` and at `16:55:10`, the infected device `10.9.23.102` sends DNS queries to `10.9.23.5` to resolve some IP addresses `185.125.204.174` and `185.106.96.158`. Which mentioned earlier point to the primary and secondary cobalt strike servers `securitybusinpuff.com` and `survmeter.live` -> USED FOR LATER
+- At approximately `16:53:28` and at `16:55:10`, the infected device `10.9.23.102` sends DNS queries to `10.9.23.5` to resolve some IP addresses `185.125.204.174` and `185.106.96.158`. Which mentioned earlier point to the primary and secondary cobalt strike servers `securitybusinpuff.com` and `survmeter.live` -> USED FOR LATER
   - Establish connection with cobalt strike servers
 
-At `16:55:08` the infected device starts making `GET` requests to `ocsp.versign.com` which is one of the cobalt strike servers. By using the IP address for `ocsp.verisign.com` as a filter for DNS, we find out that `ocsp.verisign.com` is routing traffic to `survmeter.live`
+- At `16:55:08` the infected device starts making `GET` requests to `ocsp.versign.com` which is one of the cobalt strike servers. By using the IP address for `ocsp.verisign.com` as a filter for DNS, we find out that `ocsp.verisign.com` is routing traffic to `survmeter.live`
   - Assume fetching tasks from attacker (e.g. )
 
 - `16:56:44` - Last POST to `maldivehost.net` -> All traffic to `ocsp.verisign.com` -> SIGNIFICANCE
   - Shifting C2 SERVERS MAYBE?
   
-At `16:57:10` a `POST` request was made to `ocsp.verisign.com` over `HTTP` traffic. This `POST` was rerouted to `survmeter.live` as the IP address used for `oscp.verisign.com` can be used to apply as a DNS filter 
+- At `16:57:10` a `POST` request was made to `ocsp.verisign.com` over `HTTP` traffic. This `POST` was rerouted to `survmeter.live` as the IP address used for `oscp.verisign.com` can be used to apply as a DNS filter 
   - Mimic OCSP traffic so its not flagged by IDS/IPS
   - Repeated again at `16:57:15`
 
-At `17:00:04` the infected device sent a DNS query to `10.9.23.5` to resolve `api.ipify.org` which returns the infected device's external IP address
+- At `17:00:04` the infected device sent a DNS query to `10.9.23.5` to resolve `api.ipify.org` which returns the infected device's external IP address
   - The attacker did this to find out if the device is behind a VPN or a proxy
 
 - At `17:02:46` the first email was found in `SMTP` containing usernames and passwords from `farshin@mailfa.com` and `ho3ein.sharifi@mailfa.com` at `17:02:49`
@@ -363,5 +396,5 @@ At `17:00:04` the infected device sent a DNS query to `10.9.23.5` to resolve `ap
       - `17:02:46` `farshin@malifa.com` + `17:02:49` `ho3ein.sharifi@mailfa.com` -> Failed
       - `17:03:30` `cristianodummer@cultura.com.br` -> Success
 
-Then at `17:02:46`, by analysing `SMTP` traffic an email from `farshin@mailfa.com` was detected, which contained usernames and passwords both encoded by base64. This is a sign of credential exfiltration via email.
+- Then at `17:02:46`, by analysing `SMTP` traffic an email from `farshin@mailfa.com` was detected, which contained usernames and passwords both encoded by base64. This is a sign of credential exfiltration via email.
   - Mention the 3 successful/unsuccessful attacks
