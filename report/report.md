@@ -212,9 +212,17 @@ Finally, by analysing SMTP traffic, some of the traffic carried base64 encoded c
   - Data leakage -> GDPR 
   - Business implications
   - Could still be located in the system
+  - As the attacker exfiltrated we still don’t know if the beacons have completely left the system
+  - The exposed sensitive credentials could mean for account takeover, where the attackers can access even more sensitive data
+  - Breach of GDPR as well -> fines to company as data is not properly secured
+
 
 - Preventation techniques
   - IDS/IPS rules -> include rules for GET and POST requests that if random URI's are detected then they need to be flagged 
+
+```
+alert tcp $HOME_NET any -> $EXTERNAL_NET
+```
 
 #### References
 
@@ -225,6 +233,8 @@ Finally, by analysing SMTP traffic, some of the traffic carried base64 encoded c
 - Labs session 3 -> Using Wireshark – Display Filter Expressions
 - Lecture 5 -> Intrusion analysis-Wireshark
 - https://www.threatdown.com/blog/explained-domain-fronting/
+- https://docs.snort.org/rules/
+- https://snort.org/rule_docs/1-16900
 
 ## Notes
 
@@ -398,3 +408,16 @@ By looking at the conservations menu in the wireshark statistics menu, and then 
 
 - Then at `17:02:46`, by analysing `SMTP` traffic an email from `farshin@mailfa.com` was detected, which contained usernames and passwords both encoded by base64. This is a sign of credential exfiltration via email.
   - Mention the 3 successful/unsuccessful attacks
+
+- Between 16:55:08 and 17:02:22, several GET and POST requests were made to ‘ocsp.verisign.com’ (IP: 185.106.96.158) over HTTP. As mentioned previously, the IP address for ‘survmeter.live’ (one of the Cobalt Strike Servers) matches with the IP address of ‘ocsp.verisign.com. So, the data being sent and received from ‘ocsp.verisign.com’ is coming from the attacker-controlled domain ‘survmeter.live’. 
+
+### Conclusion 
+
+- •	Implementing rules on the IDP/IPS to flag HTTP POST requests
+- Alert to Host/IP mismatches
+•	Block connections with known Cobalt Strike servers
+o	Maybe using updated Snort list
+•	Flagging ‘whatismyip’ or similar DNS queries 
+•	Education regarding phishing 
+
+- Finally, at 17:02:49, a SMTP packet contained a base64 encoded username and password from ‘ho3ein.sharifi@mailfa.com’. When decoded translates from ‘G8zZWluLnNoYXJpZmlAbWFpbGZhLmNvbQ==’ to ‘hoe3ein.sharifi@mailfa.com’ (username) and ‘MTM2OTEzNjk=’ to ‘13691369’ (password). MORE WORK POSSIBLY (SENT WHERE???)
