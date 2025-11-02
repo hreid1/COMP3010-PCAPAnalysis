@@ -421,3 +421,13 @@ o	Maybe using updated Snort list
 •	Education regarding phishing 
 
 - Finally, at 17:02:49, a SMTP packet contained a base64 encoded username and password from ‘ho3ein.sharifi@mailfa.com’. When decoded translates from ‘G8zZWluLnNoYXJpZmlAbWFpbGZhLmNvbQ==’ to ‘hoe3ein.sharifi@mailfa.com’ (username) and ‘MTM2OTEzNjk=’ to ‘13691369’ (password). MORE WORK POSSIBLY (SENT WHERE???)
+
+- MAC ADDRESS 00:08:02:1C:47:ae
+- Hostname? DESKTOP-IOJC6RBQ
+- Snort rule
+
+
+alert tcp any any -> any 80 (
+  msg: "Cobalt Strike Domain Fronting",
+  
+)
