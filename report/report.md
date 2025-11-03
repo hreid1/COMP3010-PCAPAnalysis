@@ -425,9 +425,3 @@ o	Maybe using updated Snort list
 - MAC ADDRESS 00:08:02:1C:47:ae
 - Hostname? DESKTOP-IOJC6RBQ
 - Snort rule
-
-
-alert tcp any any -> any 80 (
-  msg: "Cobalt Strike Domain Fronting",
-  
-)
